@@ -107,7 +107,6 @@ class AiGenServiceImplFidelityGateWiringTest {
         Map<String, String> rows = new HashMap<>();
         rows.put(GenStructuredOutput.GATE_KEY, "0");
         rows.put(DeliberationLoop.GOVERNANCE_KEY, null);
-        rows.put(AiGenServiceImpl.NO_TRUTH_HONEST_MARK_KEY, "false");
         return rows;
     }
 

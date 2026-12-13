@@ -168,23 +168,26 @@ class ControlReferenceWiringTest {
     }
 
     @Test
-    void absentCandidateSegmentKeepsLegacySinglePassShape() {
-        // Probe off / fail-soft empty segment with the honest-mark rule key
-        // explicitly OFF: no existence evidence exists, the same wording must
-        // pass exactly as before the control family (closed-door leg of the
-        // bidirectional fixture — the open-door leg is the next test).
+    void absentCandidateSegmentResidualRowNeverSilencesAudit() {
+        // R87-C (V918): the honest-mark discipline ships unconditional, so
+        // the old closed-door leg no longer exists — even with a stale off
+        // row and an empty candidate segment the revision round still runs
+        // and names the unmarked claims (no-revert behaviour probe).
         List<String> scriptPrompts = new ArrayList<>();
         Map<String, String> rows = baseRows();
-        rows.put(AiGenServiceImpl.NO_TRUTH_HONEST_MARK_KEY, "false");
-        stubStage1(rows, scriptPrompts, SCRIPT_GHOST_CONTROL);
+        rows.put("ai.gen.no-truth-honest-mark.enabled", "false");
+        stubStage1(rows, scriptPrompts, SCRIPT_GHOST_CONTROL, SCRIPT_HONEST_MARKED);
         when(inspectBridge.inspectSegment(PROJECT_ID, TASK_ID)).thenReturn("");
         AiGenServiceImpl service = GenWiringHarness.assemble(coreGateway, llmChain, llmRouter,
                 new FidelityGate(), null, inspectBridge);
 
         service.generate(message());
 
-        assertEquals(1, scriptPrompts.size(),
-                "rule key off: no candidate segment = the audit audited nothing");
+        assertEquals(2, scriptPrompts.size(),
+                "a residual off row must not restore the silent single-pass shape");
+        assertTrue(scriptPrompts.get(1).contains(HONEST_DISPUTE_MARK),
+                "the revision still names the unmarked claims: "
+                        + scriptPrompts.get(1));
     }
 
     @Test

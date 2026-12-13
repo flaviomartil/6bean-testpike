@@ -30,10 +30,9 @@ import static org.mockito.Mockito.when;
 /**
  * Honest-mark confidence clamp suite : when the draft
  * admits steps without truth backing — an evidenceless URL / locator /
- * can never claim the top level while the marking rule is on. The rule
- * reads the SAME key as the audit and prompt sites
- * ({@code ai.gen.no-truth-honest-mark.enabled}, factory on); the rule off
- * keeps the legacy byte-for-byte shape (R32). A mark on a step without any
+ * can never claim the top level. The marking discipline ships
+ * unconditional since the R87-C retirement (V918): a residual config row
+ * can no longer restore the legacy shape. A mark on a step without any
  * claim is not a signal — the honest absence must not be punished.
  * <p>L2 stance: mock CoreGateway/Llm chain (infrastructure only); parser,
  * FidelityGate and ConfidenceMeasurer are the real components.
@@ -119,16 +118,16 @@ class AiGenServiceImplHonestMarkClampWiringTest {
     }
 
     @Test
-    void ruleOffKeepsLegacyShapeByteForByte() {
+    void retiredKeyFalseRowStillClampsStageOne() {
         Map<String, String> rows = baseRows();
-        rows.put(AiGenServiceImpl.NO_TRUTH_HONEST_MARK_KEY, "false");
+        rows.put("ai.gen.no-truth-honest-mark.enabled", "false");
         stubRouting(rows);
         GenWiringHarness.stubStage1Drafts(llmChain, PROJECT_ID, stage1Prompts, MARKED_DRAFT);
 
         service.generate(message());
 
-        assertEquals(1, persistedConfidence(),
-                "rule off: no clamp may fire, the self-report persists untouched (R32)");
+        assertEquals(2, persistedConfidence(),
+                "a retired switch row must not restore the legacy un-clamped shape");
     }
 
     @Test
@@ -209,18 +208,18 @@ class AiGenServiceImplHonestMarkClampWiringTest {
     }
 
     @Test
-    void ruleOffKeepsStage2ShapeByteForByteNoDoor() {
+    void retiredKeyFalseRowStillDrivesStage2ClampDoor() {
         Map<String, String> rows = baseRows();
-        rows.put(AiGenServiceImpl.NO_TRUTH_HONEST_MARK_KEY, "false");
+        rows.put("ai.gen.no-truth-honest-mark.enabled", "false");
         stubRouting(rows);
         GenWiringHarness.stubStageFlow(llmChain, PROJECT_ID, stage1Prompts,
                 new String[] {CLEAN_STAGE1_DRAFT}, STAGE2_MARKED_SCRIPT);
 
         service.generate(message());
 
-        verify(coreGateway, never()).clampCaseConfidence(anyLong(), anyInt(), anyLong());
+        verify(coreGateway).clampCaseConfidence(NEW_CASE_ID, 2, OPERATOR_ID);
         assertEquals(1, persistedConfidence(),
-                "rule off: the marked script persists the self-report untouched (R32)");
+                "the door is the persisted-side clamp; stage-1 self-report stays 1");
     }
 
     @Test

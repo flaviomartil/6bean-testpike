@@ -545,7 +545,7 @@ class AiGenServiceImplTest {
 
     
     @Test
-    void generate_stage2Prompt诚实标注键关零注入() {
+    void generate_stage2PromptResidualFalseRowNeverReverts() {
         stubStage1Stage2();
         when(coreGateway.getSysConfig("ai.gen.no-truth-honest-mark.enabled"))
                 .thenReturn("false");
@@ -553,8 +553,8 @@ class AiGenServiceImplTest {
         service.generate(message(1, null, null));
 
         String userPrompt = captureStage2UserPrompt();
-        assertTrue(!userPrompt.contains("无据诚实标注纪律"),
-                "关态提示词不得注入诚实标注条款段: " + userPrompt);
+        assertTrue(userPrompt.contains("无据诚实标注纪律"), // no-cjk-keep: prompt clause anchor
+                "a residual off row must not restore the legacy prompt shape: " + userPrompt);
     }
 
 

@@ -401,7 +401,8 @@ class AiGenOriginalTextInjectionTest {
     /** Literals retired by R87-C: none may keep a reader in module source. */
     private static final List<String> RETIRED_KEY_LITERALS = List.of(
             "ai.gen.chapter-aligned-window.enabled",
-            "ai.gen.fidelity-gate.enabled");
+            "ai.gen.fidelity-gate.enabled",
+            "ai.gen.no-truth-honest-mark.enabled");
 
     @Test
     void retiredKeyHasNoProductionReader() throws Exception {

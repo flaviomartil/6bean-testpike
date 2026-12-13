@@ -132,13 +132,6 @@ public class AiGenServiceImpl implements AiGenService {
     private final com.sixbean.testpike.aiservice.gen.domain.component
             .FidelityGate fidelityGate;
 
-    /**
- * honest-marking sub-rule of the same gate: with no probe candidates
- * values the contract and the element ledger cannot back. Ships on (R32);
- * off = the legacy blank-segment shape with zero audited claims.
- */
-    static final String NO_TRUTH_HONEST_MARK_KEY = "ai.gen.no-truth-honest-mark.enabled";
-
     /** Regeneration rounds the faithfulness disputes may drive (default 1, range 0..2). */
     static final String FIDELITY_ROUNDS_KEY = "ai.gen.fidelity-recheck-rounds";
 
@@ -1542,15 +1535,11 @@ public class AiGenServiceImpl implements AiGenService {
                 }
             }
             // B3: honest marks are measured evidence that the draft
-            // admits steps without truth backing — while the marking rule is
-            // on (the same key as the audit and prompt sites) such a draft
-            // can never persist the top level. Rule off = legacy value
-            // byte-for-byte (R32). The count is the shared FidelityGate
-            // signal, never a second tally (R40).
+            // admits steps without truth backing — such a draft can never
+            // persist the top level. The marking discipline ships
+            // unconditional after the R87-C retirement (V918). The count is
+            // the shared FidelityGate signal, never a second tally (R40).
             if (confidence < 2
-                    && com.sixbean.testpike.aiservice.llm.domain.component
-                            .SysConfigBooleans.parse(
-                                    coreGateway.getSysConfig(NO_TRUTH_HONEST_MARK_KEY), true)
                     && com.sixbean.testpike.aiservice.gen.domain.component.FidelityGate
                             .honestMarkHits(ring.draft()) > 0) {
                 log.info("Confidence clamped by honest mark taskId={} draft contains \"{}\" without evidence steps level {}->2 (full confidence withheld)",
@@ -2194,9 +2183,6 @@ public class AiGenServiceImpl implements AiGenService {
                                                              int persistedConfidence,
                                                              String savedDraft) {
         if (persistedConfidence >= 2
-                || !com.sixbean.testpike.aiservice.llm.domain.component
-                        .SysConfigBooleans.parse(
-                                coreGateway.getSysConfig(NO_TRUTH_HONEST_MARK_KEY), true)
                 || com.sixbean.testpike.aiservice.gen.domain.component.FidelityGate
                         .honestMarkHits(savedDraft) == 0) {
             return;
@@ -2702,14 +2688,12 @@ public class AiGenServiceImpl implements AiGenService {
         // segment: control-reference family of the SAME faithfulness
         // gate (no second loop component, R40). The existence evidence surface
         // is the stage2 candidate segment (SEGMENT_ANCHOR-headed block among
-        // the ring evidence). : with the honest-marking rule on, a blank
+        // the ring evidence). With the honest-marking discipline
+        // unconditional, a blank
         // segment is no longer an audit-free pass — unbacked URL / locator /
         // mirrored to UI/HTTP steps). The whole fidelity family is
         // unconditional (R87-C); disputes ride the existing revision loop.
         if (fidelityGate != null) {
-            boolean honestMarkRule = com.sixbean.testpike.aiservice.llm.domain.component
-                    .SysConfigBooleans.parse(
-                            coreGateway.getSysConfig(NO_TRUTH_HONEST_MARK_KEY), true);
             String candidates = evidence.stream()
                     .filter(b -> b != null && b.startsWith(PageInspectBridge.SEGMENT_ANCHOR))
                     .findFirst().orElse("");
@@ -2721,7 +2705,7 @@ public class AiGenServiceImpl implements AiGenService {
                     .filter(b -> b != null
                             && b.contains(OriginalTextBlockAssembler.OPEN_TAG))
                     .findFirst().orElse("");
-            var refs = fidelityGate.controlRefs(draft, candidates, originalQuote, honestMarkRule);
+            var refs = fidelityGate.controlRefs(draft, candidates, originalQuote, true);
             if (!refs.passed()) {
                 disputes.addAll(refs.disputes());
                 log.warn("Control-reference fidelity check found {} disputes (candidate list / honest marks govern), fed into the targeted revision round",
@@ -3046,12 +3030,10 @@ public class AiGenServiceImpl implements AiGenService {
                 + "\"matchType\":\"contains\",\"description\":\"断言单号形态（需人工精化）\"}"
                 + "（跨字段运算语义则改出 code.step 候选+description 标注「待 B8」，禁 range 凑合）\n");
         // Honest-marking prompt clause: mirrors the SQL-step "no retrieval
-        // evidence" discipline onto UI/HTTP steps. Gated by the same rule key
-        // as the stage2 audit call site, so the prompt never promises an
-        // enforcement that is off;
-        // off = byte-identical legacy prompt (R32 factory-on, absent row on).
-        if (com.sixbean.testpike.aiservice.llm.domain.component.SysConfigBooleans.parse(
-                    coreGateway.getSysConfig(NO_TRUTH_HONEST_MARK_KEY), true)) {
+        // evidence" discipline onto UI/HTTP steps. The enforcement and the
+        // prompt promise retired their switch together (R87-C, V918), so the
+        // stage-2 prompt always states what the audit always checks.
+        {
             sb.append("无据诚实标注纪律：若无页面探查候选段且接口定义/元素台账未命中，步骤中的 URL、"
                     + "定位符与期望值字面均无真值依据——必须在该步 description 末尾标注「需人工精化」"
                     + "（与 SQL 步「检索无据标注」同一纪律）；未标注的无据字面值会被忠实核对检出并退回"
